@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.15)
+project(CookchainWorker LANGUAGES C CXX)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
+add_subdirectory(build/RandomX-1.1.10 upstream)
+add_executable(cook-randomx worker.cpp)
+target_include_directories(cook-randomx PRIVATE build/RandomX-1.1.10/src)
+target_link_libraries(cook-randomx PRIVATE randomx)
