@@ -8,6 +8,13 @@ services:
       JAVA_OPTS: "-Xms512m -Xmx2g"
     volumes:
       - ./config/genesis.json:/config/genesis.json:ro
+      - ./openchain-pq/besu-consensus-common-26.9.0.jar:/opt/besu/lib/besu-consensus-common-26.9.0.jar:ro
+      - ./openchain-pq/besu-consensus-qbft-26.9.0.jar:/opt/besu/lib/besu-consensus-qbft-26.9.0.jar:ro
+      - ./openchain-pq/besu-consensus-qbft-core-26.9.0.jar:/opt/besu/lib/besu-consensus-qbft-core-26.9.0.jar:ro
+      - ./openchain-pq/besu-evm-26.9.0.jar:/opt/besu/lib/besu-evm-26.9.0.jar:ro
+      - ./openchain-pq/libcookrandomx.so:/opt/besu/lib/libcookrandomx.so:ro
+      - ./openchain-pq/librandomx.so.0:/opt/besu/lib/librandomx.so.0:ro
+      - ./openchain-pq/validators.properties:/config/validators.properties:ro
       - ./patch/besu-ethereum-api-26.9.0.ws-counter-fix-v2.jar:/opt/besu/lib/besu-ethereum-api-26.9.0.jar:ro
       - ./data:/data
     command:
