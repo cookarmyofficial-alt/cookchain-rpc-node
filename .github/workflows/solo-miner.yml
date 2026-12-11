@@ -1,0 +1,24 @@
+name: Publish Cookchain solo miner
+on:
+  push:
+    branches: [codex/randomx-miner-desktop]
+    paths: ['miner/SHA256SUMS']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify published installer and Linux package
+        working-directory: miner
+        run: |
+          curl --proto '=https' --fail --location --retry 3 --output Cookchain-Solo-Miner-Setup-x64-1.1.1.exe https://cookscan.net/static/Cookchain-Solo-Miner-Setup-x64-1.1.1.exe
+          sha256sum --check SHA256SUMS
+      - name: Publish verified downloads
+        working-directory: miner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create solo-miner-v1.1.1 --target "$GITHUB_SHA" --title "Cookchain RandomX solo miner for Windows and Linux" --notes "Windows x64 installer 1.1.1 and Linux x86-64 Docker build package for Cookchain Mainnet. Verify both downloads against SHA256SUMS." --latest=false Cookchain-Solo-Miner-Setup-x64-1.1.1.exe cookchain-solo-v1.tar.gz SHA256SUMS
