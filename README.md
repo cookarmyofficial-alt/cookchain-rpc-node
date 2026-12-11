@@ -1,12 +1,16 @@
-# Cookchain RPC node — 2026.10.09.1
+# Cookchain RPC node â€” 2026.12.11.1
 
 This installs a new non-validator Besu node for Cookchain Mainnet (chain ID 20261001, native COOK, 18 decimals). It downloads and independently verifies the existing chain. It does not create a new network or confer validator status.
+
+## OpenchainPQ v1.00
+
+Hybrid QBFT uses ML-DSA-65 validator seals from block 1,854,124. The node package includes the mainnet public validator registry, height-gated EVM and RandomX libraries from the running Linux x86-64 gateway. Mining rewards are handled by a separate contract. The genesis hash and chain ID are preserved.
 
 ## Installation
 
 Use Linux with Docker Engine, Docker Compose v2, Python 3, a public IPv4 address and reliable storage. Start with at least 4 CPU cores, 8 GB RAM and 100 GB free SSD; these are initial sizing recommendations, not a guaranteed long-term storage requirement. Allow inbound TCP and UDP 30303. HTTP and WebSocket RPC bind only to loopback. Configure your own HTTPS reverse proxy if offering RPC publicly.
 
-Verify the archive SHA-256, extract into a new directory, then run:
+Check out this revision in a new directory on Linux x86-64, then run:
 
 ```sh
 python3 install.py --public-ip YOUR_PUBLIC_IPV4
@@ -48,4 +52,4 @@ Only public configuration, installation tools and patch references are distribut
 
 ## Validator candidates
 
-A separate controlled-admission validator package and operator guide are available in [validators/](validators/README.md). Installing it does not grant validator status. Download the validator ZIP and checksum from the [release page](https://github.com/cookarmyofficial-alt/cookchain-rpc-node/releases/tag/validator-v2026.10.09.1). Apply through the validator application issue template after technical preflight.
+A separate controlled-admission validator package and operator guide are available in [validators/](validators/README.md). Installing it does not grant validator status. Build the matching candidate package with `python3 validators/build-package.py`. Validator signing requires separately provisioned ML-DSA keys and admission.
