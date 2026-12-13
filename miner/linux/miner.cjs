@@ -9,6 +9,54 @@ process.umask(0o077);
 const java=['-Xmx96m','-cp','/miner/classes:/opt/besu/lib/*'];
 const tool='org.hyperledger.besu.evm.precompile.CookCryptoTool';
 function keyop(...args){return execFileSync('java',[...java,tool,...args],{encoding:'utf8'}).trim();}
+// Keep settlement separate from hashing. Never resend while a receipt is pending.
+function settlementQueue(c,provider,beneficiary,gas){
+  const retries=new Map(), sent=new Map();
+  async function done(n){
+    const w=await c.winners(n);
+    return w.claimed || w.beneficiary.toLowerCase()!==beneficiary.toLowerCase();
+  }
+  return async function settleRound(n,height){
+    if(height<(retries.get(n)||0))return false;
+    try{
+      const previous=sent.get(n);
+      if(previous){
+        const receipt=await provider.getTransactionReceipt(previous.hash);
+        if(!receipt){
+          if(height<previous.height+32 || await provider.getTransaction(previous.hash))return false;
+          sent.delete(n);
+        }else{
+          sent.delete(n);
+          if(receipt.status===1){
+            console.log('Paid round',n,'to',beneficiary,'tx',receipt.hash);
+            retries.delete(n);
+            return true;
+          }
+          throw Error('Settlement reverted');
+        }
+      }
+      if(!await done(n)){
+        await c.settle.staticCall(n,{...gas,gasLimit:120000});
+        const tx=await c.settle(n,{...gas,gasLimit:120000});
+        sent.set(n,{hash:tx.hash,height});
+        return false;
+      }
+    }catch(error){
+      try{
+        if(await done(n)){
+          retries.delete(n);sent.delete(n);
+          return true;
+        }
+      }catch{/* Retry when the RPC recovers. */}
+      retries.set(n,height+10);
+      console.warn('Settlement deferred for round',n,error.shortMessage||error.code||'RPC or receipt error');
+      return false;
+    }
+    retries.delete(n);
+    return true;
+  };
+}
+
 async function main(){
   const provider=new E.JsonRpcProvider(RPC);
   const chainId = BigInt(process.env.COOK_CHAIN_ID || '2026120401');
@@ -28,14 +76,13 @@ async function main(){
   const child=spawn('java',[...java,'org.hyperledger.besu.evm.precompile.MineBatch'],{stdio:['pipe','pipe','inherit']});
   const lines=readline.createInterface({input:child.stdout})[Symbol.asyncIterator]();
   const gas = chainId === 2026120401n ? {gasPrice:0n,type:0} : {};
+  const settleRound=settlementQueue(c,provider,BENEFICIARY,gas);
   for(;;){
     const height=await provider.getBlockNumber(),round=Math.floor(height/span);
     for(const n of pending.filter(n=>n<round && (chainId !== 20261001n || height > (n+1)*span))){
-      const w=await c.winners(n);
-      if(!w.claimed && w.beneficiary.toLowerCase()===BENEFICIARY.toLowerCase()){
-        const receipt=await (await c.settle(n,{...gas,gasLimit:120000})).wait();
-        console.log('Paid round',n,'to',BENEFICIARY,'tx',receipt.hash);
-      }
+      // Give other workers and the relayer time to finish the same round.
+      if(chainId===20261001n && height<(n+1)*span+4)continue;
+      if(!await settleRound(n,height))continue;
       pending=pending.filter(i=>i!==n);save();
     }
     const anchor=await provider.getBlock(round*span-1);
@@ -56,7 +103,8 @@ async function main(){
     }catch(error){console.error('Submission',round,error.shortMessage||error.message);}
   }
 }
-main().catch(e=>{console.error(e.shortMessage||e.message);process.exit(1);});
+module.exports={settlementQueue};
+if(require.main===module)main().catch(e=>{console.error(e.shortMessage||e.message);process.exit(1);});
 
 
 

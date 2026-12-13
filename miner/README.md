@@ -1,12 +1,14 @@
 # Cookchain RandomX solo miner
 
-Cookchain Mainnet · Chain ID 20261001 · One CPU worker
+Cookchain Mainnet Â· Chain ID 20261001 Â· One CPU worker
 
 ## Windows x64
 
 Download the [Windows installer](https://github.com/cookarmyofficial-alt/cookchain-rpc-node/releases/download/solo-miner-v1.1.1/Cookchain-Solo-Miner-Setup-x64-1.1.1.exe). Verify the SHA-256 against [SHA256SUMS](SHA256SUMS). Start **Cookchain Solo Miner**, press Enter for sponsored submissions, enter your public reward address, then type **START**. Press Ctrl+C to stop.
 
 ## Linux x86-64
+
+Linux 1.1.2 keeps mining after a competing payout. Rebuild the image with the updated package and reuse your existing private data directory.
 
 Download [the Linux Docker build package](cookchain-solo-v1.tar.gz). The unpacked sources are in [linux](linux/).
 
